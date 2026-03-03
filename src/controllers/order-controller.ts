@@ -1,37 +1,44 @@
 import { Request, Response } from "express"
-import { orders, Order } from "../models/order-model"
-import { products } from "../models/product-model"
+import prisma from "../connections/prisma"
 
-export const getAllOrders = (req: Request, res: Response) => {
+export const createOrder = async (req: Request, res: Response) => {
+  const { userId, productId, quantity } = req.body
+
+  const order = await prisma.order.create({
+    data: {
+      userId: Number(userId),
+      productId: Number(productId),
+      quantity: Number(quantity)
+    }
+  })
+
+  res.status(201).json(order)
+}
+
+export const getOrders = async (req: Request, res: Response) => {
+  const orders = await prisma.order.findMany({
+    include: {
+      user: true,
+      product: true
+    }
+  })
+
   res.json(orders)
 }
 
-export const createOrder = (req: Request, res: Response) => {
-  const { items } = req.body
+export const deleteOrder = async (req: Request, res: Response) => {
+  try {
+    const id = Number(req.params.id)
 
-  if (!items || !Array.isArray(items)) {
-    return res.status(400).json({ message: "Items must be an array" })
+    await prisma.order.delete({
+      where: { id }
+    })
+
+    res.json({ message: "Order deleted successfully" })
+  } catch (error: any) {
+    res.status(500).json({
+      message: "Failed to delete order",
+      error: error.message
+    })
   }
-
-  let total = 0
-
-  for (const item of items) {
-    const product = products.find(p => p.id === item.productId)
-
-    if (!product) {
-      return res.status(404).json({ message: "Product not found" })
-    }
-
-    total += product.price * item.quantity
-  }
-
-  const newOrder: Order = {
-    id: orders.length + 1,
-    items,
-    total
-  }
-
-  orders.push(newOrder)
-
-  res.status(201).json(newOrder)
 }

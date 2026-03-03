@@ -1,9 +1,9 @@
 import { Router } from "express"
-import { getAllOrders, createOrder } from "../controllers/order-controller"
+import { createOrder, getOrders } from "../controllers/order-controller"
 
 const router = Router()
 
-router.get("/", getAllOrders)
+router.get("/", getOrders)
 router.post("/", createOrder)
 
 export default router

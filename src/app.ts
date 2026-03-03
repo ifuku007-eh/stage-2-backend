@@ -1,15 +1,16 @@
 import express from "express"
+import userRoute from "./routes/user-route"
 import productRoute from "./routes/product-route"
 import orderRoute from "./routes/order-route"
 
 const app = express()
-const PORT = 3000
 
 app.use(express.json())
 
+app.use("/users", userRoute)
 app.use("/products", productRoute)
 app.use("/orders", orderRoute)
 
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`)
+app.listen(3000, () => {
+  console.log("Mini Store API running on http://localhost:3000")
 })
