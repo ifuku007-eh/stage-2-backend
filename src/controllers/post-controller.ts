@@ -1,59 +1,86 @@
 import { Request, Response } from "express"
-import { posts, Post } from "../models/post-model"
+import prisma from "../connections/prisma"
 
-export const getAllPosts = (req: Request, res: Response) => {
-  res.json(posts)
+export const getAllPosts = async (req: Request, res: Response) => {
+  try {
+    const posts = await prisma.post.findMany({
+      include: {
+        author: true
+      }
+    })
+
+    res.json(posts)
+  } catch (error) {
+    res.status(500).json({ message: "Error fetching posts" })
+  }
 }
 
-export const getPostById = (req: Request, res: Response) => {
-  const id = Number(req.params.id)
-  const post = posts.find(p => p.id === id)
+export const getPostById = async (req: Request, res: Response) => {
+  try {
+    const id = Number(req.params.id)
 
-  if (!post) {
-    return res.status(404).json({ message: "Post not found" })
+    const post = await prisma.post.findUnique({
+      where: { id },
+      include: { author: true }
+    })
+
+    if (!post) {
+      return res.status(404).json({ message: "Post not found" })
+    }
+
+    res.json(post)
+  } catch (error) {
+    res.status(500).json({ message: "Error fetching post" })
   }
-
-  res.json(post)
 }
 
-export const createPost = (req: Request, res: Response) => {
-  const { title, content, author } = req.body
+export const createPost = async (req: Request, res: Response) => {
+  try {
+    const { title, content, authorId } = req.body
 
-  const newPost: Post = {
-    id: posts.length + 1,
-    title,
-    content,
-    author
+    const post = await prisma.post.create({
+      data: {
+        title,
+        content,
+        authorId: Number(authorId)
+      }
+    })
+
+    res.status(201).json(post)
+  } catch (error) {
+    res.status(500).json({ message: "Error creating post" })
   }
-
-  posts.push(newPost)
-
-  res.status(201).json(newPost)
 }
 
-export const updatePost = (req: Request, res: Response) => {
-  const id = Number(req.params.id)
-  const post = posts.find(p => p.id === id)
+export const updatePost = async (req: Request, res: Response) => {
+  try {
+    const id = Number(req.params.id)
+    const { title, content } = req.body
 
-  if (!post) {
-    return res.status(404).json({ message: "Post not found" })
+    const post = await prisma.post.update({
+      where: { id },
+      data: {
+        title,
+        content
+      }
+    })
+
+    res.json(post)
+  } catch (error) {
+    res.status(404).json({ message: "Post not found" })
   }
-
-  post.title = req.body.title || post.title
-  post.content = req.body.content || post.content
-  post.author = req.body.author || post.author
-
-  res.json(post)
 }
 
-export const deletePost = (req: Request, res: Response) => {
-  const index = posts.findIndex(p => p.id === Number(req.params.id))
+export const deletePost = async (req: Request, res: Response) => {
+  try {
+    const id = Number(req.params.id)
 
-  if (index === -1) {
-    return res.status(404).json({ message: "Post not found" })
+    await prisma.post.delete({
+      where: { id }
+    })
+
+    res.json({ message: "Post deleted" })
+  } catch (error) {
+    res.status(404).json({ message: "Post not found" })
   }
-
-  posts.splice(index, 1)
-
-  res.json({ message: "Post deleted" })
 }
