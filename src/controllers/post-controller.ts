@@ -1,86 +1,95 @@
 import { Request, Response } from "express"
 import prisma from "../connections/prisma"
 
-export const getAllPosts = async (req: Request, res: Response) => {
-  try {
-    const posts = await prisma.post.findMany({
-      include: {
-        author: true
-      }
-    })
+export const getPosts = async (req: Request, res: Response) => {
+  const { category, userId } = req.query
 
-    res.json(posts)
-  } catch (error) {
-    res.status(500).json({ message: "Error fetching posts" })
-  }
+  const posts = await prisma.post.findMany({
+    where: {
+      category: category ? String(category) : undefined,
+      userId: userId ? Number(userId) : undefined
+    },
+    include: {
+      user: true
+    }
+  })
+
+  res.json(posts)
 }
 
-export const getPostById = async (req: Request, res: Response) => {
-  try {
-    const id = Number(req.params.id)
+export const getPostComments = async (req: Request, res: Response) => {
+  const { id } = req.params
+  const { limit = "5", offset = "0" } = req.query
 
-    const post = await prisma.post.findUnique({
-      where: { id },
-      include: { author: true }
-    })
-
-    if (!post) {
-      return res.status(404).json({ message: "Post not found" })
+  const comments = await prisma.comment.findMany({
+    where: {
+      postId: Number(id)
+    },
+    take: Number(limit),
+    skip: Number(offset),
+    orderBy: {
+      createdAt: "desc"
+    },
+    include: {
+      user: true
     }
+  })
 
-    res.json(post)
-  } catch (error) {
-    res.status(500).json({ message: "Error fetching post" })
-  }
+  res.json(comments)
+}
+
+export const getCommentsSummary = async (req: Request, res: Response) => {
+  const { limit = "10", offset = "0", minComments } = req.query
+
+  const summary = await prisma.comment.groupBy({
+    by: ["postId"],
+    _count: {
+      id: true
+    },
+    having: minComments
+      ? {
+          id: {
+            _count: {
+              gt: Number(minComments)
+            }
+          }
+        }
+      : undefined,
+    orderBy: {
+      postId: "asc"
+    },
+    take: Number(limit),
+    skip: Number(offset)
+  })
+
+  res.json(summary)
 }
 
 export const createPost = async (req: Request, res: Response) => {
-  try {
-    const { title, content, authorId } = req.body
+  const { title, content, category, userId } = req.body
 
-    const post = await prisma.post.create({
-      data: {
-        title,
-        content,
-        authorId: Number(authorId)
-      }
-    })
+  const post = await prisma.post.create({
+    data: {
+      title,
+      content,
+      category,
+      userId: Number(userId)
+    }
+  })
 
-    res.status(201).json(post)
-  } catch (error) {
-    res.status(500).json({ message: "Error creating post" })
-  }
+  res.status(201).json(post)
 }
 
-export const updatePost = async (req: Request, res: Response) => {
-  try {
-    const id = Number(req.params.id)
-    const { title, content } = req.body
+export const createComment = async (req: Request, res: Response) => {
+  const { content, userId, postId } = req.body
 
-    const post = await prisma.post.update({
-      where: { id },
-      data: {
-        title,
-        content
-      }
-    })
+  const comment = await prisma.comment.create({
+    data: {
+      content,
+      userId: Number(userId),
+      postId: Number(postId)
+    }
+  })
 
-    res.json(post)
-  } catch (error) {
-    res.status(404).json({ message: "Post not found" })
-  }
-}
-
-export const deletePost = async (req: Request, res: Response) => {
-  try {
-    const id = Number(req.params.id)
-
-    await prisma.post.delete({
-      where: { id }
-    })
-
-    res.json({ message: "Post deleted" })
-  } catch (error) {
-    res.status(404).json({ message: "Post not found" })
-  }
+  res.status(201).json(comment)
 }

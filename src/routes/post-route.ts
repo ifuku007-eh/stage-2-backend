@@ -1,18 +1,18 @@
 import { Router } from "express"
 import {
-  getAllPosts,
-  getPostById,
+  getPosts,
+  getPostComments,
+  getCommentsSummary,
   createPost,
-  updatePost,
-  deletePost
+  createComment
 } from "../controllers/post-controller"
 
 const router = Router()
 
-router.get("/", getAllPosts)
-router.get("/:id", getPostById)
+router.get("/", getPosts)
 router.post("/", createPost)
-router.put("/:id", updatePost)
-router.delete("/:id", deletePost)
+router.post("/comments", createComment)
+router.get("/comments-summary", getCommentsSummary)
+router.get("/:id/comments", getPostComments)
 
 export default router
