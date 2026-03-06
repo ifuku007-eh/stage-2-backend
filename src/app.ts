@@ -1,23 +1,14 @@
-import express from "express";
-import dotenv from "dotenv";
-import transferRoutes from "./routes/transfer-points";
+import express from "express"
+import authRoutes from "./routes/auth-route"
+import transferRoutes from "./routes/transfer-points"
 
-dotenv.config();
+const app = express()
 
-const app = express();
+app.use(express.json())
 
-app.use(express.json());
+app.use("/auth", authRoutes)
+app.use("/transfer", transferRoutes)
 
-app.use("/", transferRoutes);
-
-app.use((err: any, req: any, res: any, next: any) => {
-  res.status(400).json({
-    message: err.message
-  });
-});
-
-const PORT = process.env.PORT || 3000;
-
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+app.listen(3000, () => {
+  console.log("Server running on port 3000")
+})
