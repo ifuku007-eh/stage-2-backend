@@ -1,69 +1,59 @@
 import { Request, Response } from "express"
 import prisma from "../connections/prisma"
 
-export const getProducts = async (req: Request, res: Response) => {
-  const {
-    minPrice,
-    maxPrice,
-    sortBy = "id",
-    order = "asc",
-    limit = "10",
-    offset = "0"
-  } = req.query
+export const addProduct = async (req: Request, res: Response) => {
 
-  const products = await prisma.product.findMany({
-    where: {
-      price: {
-        gte: minPrice ? Number(minPrice) : undefined,
-        lte: maxPrice ? Number(maxPrice) : undefined
+  try {
+
+    const { name, price, stock } = req.body
+    const supplier = (req as any).supplier
+
+    if (name.length < 3) {
+      return res.status(400).json({
+        message: "Name must be at least 3 characters"
+      })
+    }
+
+    if (price < 0) {
+      return res.status(400).json({
+        message: "Price cannot be negative"
+      })
+    }
+
+    if (stock < 0) {
+      return res.status(400).json({
+        message: "Stock cannot be negative"
+      })
+    }
+
+    const product = await prisma.product.create({
+      data: {
+        name,
+        price: Number(price),
+        stock: Number(stock),
+        supplierId: supplier.id
       }
-    },
-    orderBy: {
-      [sortBy as string]: order === "desc" ? "desc" : "asc"
-    },
-    take: Number(limit),
-    skip: Number(offset)
-  })
+    })
 
-  res.json(products)
-}
+    res.status(201).json(product)
 
-export const createProduct = async (req: Request, res: Response) => {
-  const { name, price, stock } = req.body
+  } catch (error) {
+    res.status(500).json({ message: "Failed to add product" })
+  }
 
-  const product = await prisma.product.create({
-    data: {
-      name,
-      price: Number(price),
-      stock: Number(stock)
-    }
-  })
-
-  res.status(201).json(product)
-}
-
-export const updateProduct = async (req: Request, res: Response) => {
-  const id = Number(req.params.id)
-  const { name, price, stock } = req.body
-
-  const product = await prisma.product.update({
-    where: { id },
-    data: {
-      name,
-      price: Number(price),
-      stock: Number(stock)
-    }
-  })
-
-  res.json(product)
 }
 
 export const deleteProduct = async (req: Request, res: Response) => {
-  const id = Number(req.params.id)
+
+  const { id } = req.params
 
   await prisma.product.delete({
-    where: { id }
+    where: {
+      id: Number(id)
+    }
   })
 
-  res.json({ message: "Product deleted" })
+  res.json({
+    message: "Product deleted by admin"
+  })
 }

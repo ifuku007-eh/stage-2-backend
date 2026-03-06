@@ -1,8 +1,17 @@
-import { Router } from "express"
-import { updateStockFromSuppliers } from "../controllers/supplier-controller"
+import express from "express"
+import {
+  registerSupplier,
+  loginSupplier,
+  getSupplierProducts
+} from "../controllers/supplier-controller"
 
-const router = Router()
+import { authenticate } from "../middleware/authentication"
 
-router.post("/stock", updateStockFromSuppliers)
+const router = express.Router()
+
+router.post("/register", registerSupplier)
+router.post("/login", loginSupplier)
+
+router.get("/products", authenticate, getSupplierProducts)
 
 export default router

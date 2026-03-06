@@ -1,16 +1,15 @@
-import { Router } from "express"
-import {
-  getProducts,
-  createProduct,
-  updateProduct,
+import express from "express"
+import { authenticate } from "../middleware/authentication"
+import { adminOnly } from "../middleware/adminOnly"
+import { deleteProduct } from "../controllers/product-controller"
+
+const router = express.Router()
+
+router.delete(
+  "/products/:id",
+  authenticate,
+  adminOnly,
   deleteProduct
-} from "../controllers/product-controller"
-
-const router = Router()
-
-router.get("/", getProducts)
-router.post("/", createProduct)
-router.put("/:id", updateProduct)
-router.delete("/:id", deleteProduct)
+)
 
 export default router
