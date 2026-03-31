@@ -1,15 +1,10 @@
-import express from "express"
-import { authenticate } from "../middleware/authentication"
-import { adminOnly } from "../middleware/adminOnly"
-import { deleteProduct } from "../controllers/product-controller"
+import express from "express";
+import { createProduct } from "../controllers/product-controller";
+import { upload } from "../middleware/upload-middleware";
 
-const router = express.Router()
+const router = express.Router();
 
-router.delete(
-  "/products/:id",
-  authenticate,
-  adminOnly,
-  deleteProduct
-)
+// upload image + create product
+router.post("/", upload.single("image"), createProduct);
 
-export default router
+export default router;
