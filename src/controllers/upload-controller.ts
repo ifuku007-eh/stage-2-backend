@@ -3,19 +3,22 @@ import prisma from "../prisma/client"
 
 export const uploadProfilePicture = async (req: Request, res: Response) => {
   try {
-    const userId = Number(req.body.userId)
+    const file = req.file
+    const userId = Number(req.params.id)
 
-    console.log("BODY:", req.body)
-    console.log("FILE:", req.file)
+    console.log("PARAM ID:", req.params.id)
+    console.log("FILE:", file)
 
-    if (!req.file) {
+    if (!file) {
       return res.status(400).json({ message: "File tidak ada" })
     }
 
     const user = await prisma.user.update({
-      where: { id: userId },
+      where: {
+        id: userId,
+      },
       data: {
-        profilePicture: req.file.filename,
+        profilePicture: file.filename,
       },
     })
 
@@ -24,7 +27,7 @@ export const uploadProfilePicture = async (req: Request, res: Response) => {
       user,
     })
   } catch (error: any) {
-    console.log("ERROR DETAIL:", error) // 🔥 INI PENTING
-    res.status(500).json({ message: "Error upload" })
+    console.log("ERROR DETAIL:", error)
+    res.status(500).json({ message: error.message })
   }
 }
